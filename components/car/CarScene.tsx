@@ -2,9 +2,11 @@
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Sparkles } from '@react-three/drei';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRef, MutableRefObject } from 'react';
-import type { Group, Mesh, MeshBasicMaterial } from 'three';
+import { PMREMGenerator } from 'three';
+import type { Group, Mesh, MeshBasicMaterial, WebGLRenderer } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CarModel } from './CarModel';
 import type { CarPartId } from '@/lib/car-parts';
 import { INTRO_DURATION, getIntroPose, isDriftPhase } from '@/lib/intro-timeline';
@@ -31,6 +33,13 @@ function damp(current: number, target: number, speed: number, delta: number) {
   return current + (target - current) * (1 - Math.exp(-speed * delta));
 }
 
+function createReflectionEnvironment(renderer: WebGLRenderer) {
+  const generator = new PMREMGenerator(renderer);
+  const environment = generator.fromScene(new RoomEnvironment(), 0.04).texture;
+  generator.dispose();
+  return environment;
+}
+
 function Scene({
   skipToken,
   resetToken,
@@ -42,6 +51,10 @@ function Scene({
   onSelect,
 }: CarSceneProps) {
   const narrow = useThree((state) => state.size.width < NARROW_VIEWPORT_PX);
+  const gl = useThree((state) => state.gl);
+  const environment = useMemo(() => createReflectionEnvironment(gl), [gl]);
+
+  useEffect(() => () => environment.dispose(), [environment]);
   const timeRef = useRef(reducedMotion ? INTRO_DURATION : 0);
   const progressRef: MutableRefObject<number> = useRef(reducedMotion && explodeRequested ? 1 : 0);
   const explodeRef = useRef(explodeRequested);
@@ -56,6 +69,7 @@ function Scene({
   useEffect(() => {
     explodeRef.current = explodeRequested;
   }, [explodeRequested]);
+
 
   useEffect(() => {
     if (skipToken > 0) timeRef.current = INTRO_DURATION;
@@ -107,20 +121,21 @@ function Scene({
 
   return (
     <>
-      <color attach="background" args={['#050608']} />
-      <fog attach="fog" args={['#050608', 10, 46]} />
-      <ambientLight intensity={0.22} />
-      <directionalLight position={[-5, 7, -4]} intensity={0.7} color="#c9d6ea" />
+      <primitive attach="environment" object={environment} />
+      <color attach="background" args={['#14171d']} />
+      <fog attach="fog" args={['#14171d', 12, 50]} />
+      <ambientLight intensity={0.35} />
+      <directionalLight position={[5, 8, 6]} intensity={1.2} color="#f1f4f8" />
+      <directionalLight position={[-6, 4, -8]} intensity={1.8} color="#f5a524" />
       <pointLight position={[0, 3.5, 6]} intensity={1.4} color="#f7f1e3" distance={16} decay={1.6} />
-      <pointLight position={[-6, 1.5, -10]} intensity={0.9} color="#f5a524" distance={22} />
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
         <planeGeometry args={[220, 220]} />
-        <meshStandardMaterial color="#060709" roughness={0.6} metalness={0.2} />
+        <meshStandardMaterial color="#1b1e25" roughness={0.45} metalness={0.4} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -4]}>
         <planeGeometry args={[12, 180]} />
-        <meshStandardMaterial color="#0c0e12" roughness={0.12} metalness={0.7} />
+        <meshStandardMaterial color="#262a33" roughness={0.15} metalness={0.6} />
       </mesh>
 
       <Sparkles

@@ -2,9 +2,18 @@ export type SkillLevel = 'Project-proven' | 'Working knowledge' | 'Foundational'
 
 export type Skill = { name: string; level: SkillLevel };
 
-export type PieceShape = 'box' | 'cylinder' | 'torus';
+export type PieceShape = 'box' | 'rounded' | 'cylinder' | 'torus';
 
-export type PieceMaterial = 'paint' | 'chrome' | 'glass' | 'rubber' | 'dark' | 'light' | 'screen';
+export type PieceMaterial =
+  | 'paint'
+  | 'chrome'
+  | 'rim'
+  | 'glass'
+  | 'rubber'
+  | 'dark'
+  | 'light'
+  | 'tail'
+  | 'screen';
 
 export type Vec3 = [number, number, number];
 
@@ -52,22 +61,44 @@ const CORNERS: Array<[number, number]> = [
 
 const SIDES: number[] = [-1, 1];
 
-const WHEEL_X = 0.9;
-const WHEEL_Z = 1.25;
+const WHEEL_X = 0.92;
+const WHEEL_Y = 0.34;
+const WHEEL_Z = 1.4;
+const TYRE_RADIUS = 0.34;
+const TYRE_WIDTH = 0.28;
+const RIM_RADIUS = 0.22;
 
-const wheels: CarPiece[] = CORNERS.map(([sx, sz]) => ({
+const tyres: CarPiece[] = CORNERS.map(([sx, sz]) => ({
   shape: 'cylinder',
-  args: [0.36, 0.36, 0.28, 28],
-  position: [sx * WHEEL_X, 0.36, sz * WHEEL_Z],
+  args: [TYRE_RADIUS, TYRE_RADIUS, TYRE_WIDTH, 36],
+  position: [sx * WHEEL_X, WHEEL_Y, sz * WHEEL_Z],
   rotation: [0, 0, Math.PI / 2],
   material: 'rubber',
   explode: [sx * 1.5, 0, sz * 0.7],
 }));
 
+const rimFaces: CarPiece[] = CORNERS.map(([sx, sz]) => ({
+  shape: 'cylinder',
+  args: [RIM_RADIUS, RIM_RADIUS, 0.02, 32],
+  position: [sx * (WHEEL_X + TYRE_WIDTH / 2 + 0.01), WHEEL_Y, sz * WHEEL_Z],
+  rotation: [0, 0, Math.PI / 2],
+  material: 'rim',
+  explode: [sx * 1.9, 0, sz * 0.7],
+}));
+
+const hubCaps: CarPiece[] = CORNERS.map(([sx, sz]) => ({
+  shape: 'cylinder',
+  args: [0.08, 0.08, 0.03, 20],
+  position: [sx * (WHEEL_X + TYRE_WIDTH / 2 + 0.03), WHEEL_Y, sz * WHEEL_Z],
+  rotation: [0, 0, Math.PI / 2],
+  material: 'chrome',
+  explode: [sx * 2.1, 0, sz * 0.7],
+}));
+
 const brakeDiscs: CarPiece[] = CORNERS.map(([sx, sz]) => ({
   shape: 'cylinder',
-  args: [0.22, 0.22, 0.05, 24],
-  position: [sx * 0.74, 0.36, sz * WHEEL_Z],
+  args: [0.2, 0.2, 0.05, 28],
+  position: [sx * 0.74, WHEEL_Y, sz * WHEEL_Z],
   rotation: [0, 0, Math.PI / 2],
   material: 'chrome',
   explode: [sx * 1.0, 0.15, sz * 0.35],
@@ -75,26 +106,42 @@ const brakeDiscs: CarPiece[] = CORNERS.map(([sx, sz]) => ({
 
 const suspensionSprings: CarPiece[] = CORNERS.map(([sx, sz]) => ({
   shape: 'cylinder',
-  args: [0.03, 0.03, 0.45, 8],
+  args: [0.03, 0.03, 0.5, 8],
   position: [sx * 0.7, 0.6, sz * WHEEL_Z],
   material: 'chrome',
   explode: [sx * 0.5, 0.6, sz * 0.3],
 }));
 
-const headlightLamps: CarPiece[] = SIDES.map((sx) => ({
-  shape: 'box',
-  args: [0.34, 0.12, 0.06],
-  position: [sx * 0.6, 0.72, 2.12],
+const headlamps: CarPiece[] = SIDES.map((sx) => ({
+  shape: 'rounded',
+  args: [0.42, 0.14, 0.08, 0.03],
+  position: [sx * 0.6, 0.76, 2.24],
   material: 'light',
   explode: [sx * 0.9, 0.5, 1.2],
 }));
 
+const taillamps: CarPiece[] = SIDES.map((sx) => ({
+  shape: 'rounded',
+  args: [0.4, 0.12, 0.08, 0.03],
+  position: [sx * 0.62, 0.8, -2.26],
+  material: 'tail',
+  explode: [sx * 0.9, 0.5, -1.2],
+}));
+
 const doorPanels: CarPiece[] = SIDES.map((sx) => ({
-  shape: 'box',
-  args: [0.06, 0.5, 0.95],
-  position: [sx * 0.86, 0.8, -0.35],
+  shape: 'rounded',
+  args: [0.08, 0.42, 1.25, 0.03],
+  position: [sx * 0.92, 0.72, -0.25],
   material: 'paint',
   explode: [sx * 1.7, 0.25, -0.2],
+}));
+
+const sideMirrors: CarPiece[] = SIDES.map((sx) => ({
+  shape: 'rounded',
+  args: [0.12, 0.1, 0.18, 0.03],
+  position: [sx * 1.0, 1.0, 0.45],
+  material: 'paint',
+  explode: [sx * 1.4, 0.4, 0.5],
 }));
 
 export const CAR_PARTS: CarPart[] = [
@@ -108,7 +155,7 @@ export const CAR_PARTS: CarPart[] = [
       { name: 'JavaScript', level: 'Project-proven' },
       { name: 'TypeScript', level: 'Project-proven' },
     ],
-    pieces: [{ shape: 'box', args: [0.9, 0.45, 1.0], position: [0, 0.72, 1.45], material: 'dark', explode: [0, 1.2, 1.2] }],
+    pieces: [{ shape: 'rounded', args: [1.0, 0.32, 0.9, 0.05], position: [0, 0.7, 1.5], material: 'dark', explode: [0, 1.2, 1.2] }],
   },
   {
     id: 'transmission',
@@ -123,8 +170,8 @@ export const CAR_PARTS: CarPart[] = [
     pieces: [
       {
         shape: 'cylinder',
-        args: [0.2, 0.2, 1.0, 20],
-        position: [0, 0.55, 0.35],
+        args: [0.14, 0.14, 1.7, 20],
+        position: [0, 0.55, -0.25],
         rotation: [Math.PI / 2, 0, 0],
         material: 'dark',
         explode: [0, -0.25, -1.6],
@@ -142,7 +189,7 @@ export const CAR_PARTS: CarPart[] = [
       { name: 'CSS', level: 'Project-proven' },
       { name: 'Tailwind CSS', level: 'Project-proven' },
     ],
-    pieces: [{ shape: 'box', args: [1.3, 0.18, 0.26], position: [0, 0.95, 0.55], material: 'dark', explode: [0, 1.4, 0.8] }],
+    pieces: [{ shape: 'rounded', args: [1.45, 0.18, 0.3, 0.05], position: [0, 0.98, 0.8], material: 'dark', explode: [0, 1.4, 0.8] }],
   },
   {
     id: 'electronics',
@@ -154,7 +201,7 @@ export const CAR_PARTS: CarPart[] = [
       { name: 'MySQL', level: 'Working knowledge' },
       { name: 'MongoDB', level: 'Project-proven' },
     ],
-    pieces: [{ shape: 'box', args: [0.4, 0.12, 0.3], position: [0.45, 0.72, 0.2], material: 'dark', explode: [0.9, 0.9, -0.8] }],
+    pieces: [{ shape: 'rounded', args: [0.28, 0.14, 0.7, 0.04], position: [0, 0.72, -0.6], material: 'dark', explode: [0.9, 0.9, -0.8] }],
   },
   {
     id: 'navigation',
@@ -167,7 +214,7 @@ export const CAR_PARTS: CarPart[] = [
       { name: 'Computer Networks', level: 'Foundational' },
       { name: 'AI/ML fundamentals', level: 'Foundational' },
     ],
-    pieces: [{ shape: 'box', args: [0.42, 0.22, 0.03], position: [0.35, 1.0, 0.7], material: 'screen', explode: [0.7, 1.1, 1.2] }],
+    pieces: [{ shape: 'box', args: [0.42, 0.2, 0.03], position: [0.35, 1.02, 0.97], material: 'screen', explode: [0.7, 1.1, 1.2] }],
   },
   {
     id: 'wheels',
@@ -180,7 +227,7 @@ export const CAR_PARTS: CarPart[] = [
       { name: 'VS Code', level: 'Working knowledge' },
       { name: 'Postman', level: 'Working knowledge' },
     ],
-    pieces: wheels,
+    pieces: [...tyres, ...rimFaces, ...hubCaps],
   },
   {
     id: 'chassis',
@@ -194,8 +241,10 @@ export const CAR_PARTS: CarPart[] = [
       { name: 'Software Development', level: 'Project-proven' },
     ],
     pieces: [
-      { shape: 'box', args: [1.7, 0.2, 3.9], position: [0, 0.5, 0], material: 'paint', explode: [0, -0.2, 0] },
-      { shape: 'box', args: [1.4, 0.55, 1.9], position: [0, 1.07, -0.3], material: 'glass', explode: [0, 0.9, -1.2] },
+      { shape: 'rounded', args: [1.8, 0.5, 4.5, 0.12], position: [0, 0.6, 0], material: 'paint', explode: [0, -0.25, 0] },
+      { shape: 'rounded', args: [1.5, 0.55, 2.4, 0.16], position: [0, 1.1, -0.15], material: 'glass', explode: [0, 0.9, -1.2] },
+      { shape: 'rounded', args: [1.56, 0.06, 2.2, 0.03], position: [0, 1.41, -0.15], material: 'paint', explode: [0, 1.2, -0.15] },
+      { shape: 'rounded', args: [1.8, 0.45, 0.8, 0.1], position: [0, 0.9, -1.85], material: 'paint', explode: [0, 0.7, -1.8] },
     ],
   },
   {
@@ -207,7 +256,7 @@ export const CAR_PARTS: CarPart[] = [
       { name: 'JavaScript', level: 'Project-proven' },
       { name: 'React', level: 'Project-proven' },
     ],
-    pieces: [{ shape: 'torus', args: [0.16, 0.022, 8, 24], position: [-0.35, 1.05, 0.05], rotation: [-1.0, 0, 0], material: 'dark', explode: [-0.6, 1.4, -1.0] }],
+    pieces: [{ shape: 'torus', args: [0.17, 0.022, 8, 24], position: [-0.36, 1.0, 0.42], rotation: [-1.0, 0, 0], material: 'dark', explode: [-0.6, 1.4, -1.0] }],
   },
   {
     id: 'headlights',
@@ -218,7 +267,11 @@ export const CAR_PARTS: CarPart[] = [
       { name: 'Responsive Design', level: 'Project-proven' },
       { name: 'Tailwind CSS', level: 'Project-proven' },
     ],
-    pieces: headlightLamps,
+    pieces: [
+      ...headlamps,
+      ...taillamps,
+      { shape: 'rounded', args: [1.8, 0.2, 0.2, 0.06], position: [0, 0.42, 2.3], material: 'rubber', explode: [0, 0.2, 1.2] },
+    ],
   },
   {
     id: 'doors',
@@ -229,7 +282,7 @@ export const CAR_PARTS: CarPart[] = [
       { name: 'Authentication', level: 'Project-proven' },
       { name: 'Role-Based Access Control', level: 'Project-proven' },
     ],
-    pieces: doorPanels,
+    pieces: [...doorPanels, ...sideMirrors],
   },
   {
     id: 'hood',
@@ -237,7 +290,7 @@ export const CAR_PARTS: CarPart[] = [
     category: 'Deployment',
     description: 'Ships finished work to the web so it can be used by real people.',
     skills: [{ name: 'Vercel', level: 'Working knowledge' }],
-    pieces: [{ shape: 'box', args: [1.6, 0.07, 1.3], position: [0, 0.98, 1.45], material: 'paint', explode: [0, 2.0, 2.6] }],
+    pieces: [{ shape: 'rounded', args: [1.7, 0.08, 1.4, 0.03], position: [0, 0.9, 1.55], material: 'paint', explode: [0, 1.6, 2.4] }],
   },
   {
     id: 'suspension',
@@ -260,8 +313,9 @@ export const CAR_PARTS: CarPart[] = [
       { name: 'REST APIs', level: 'Project-proven' },
     ],
     pieces: [
-      { shape: 'cylinder', args: [0.055, 0.055, 3.2, 12], position: [0.3, 0.3, -0.6], rotation: [Math.PI / 2, 0, 0], material: 'chrome', explode: [0.7, 0.25, -1.0] },
-      { shape: 'box', args: [0.25, 0.2, 0.5], position: [0.3, 0.3, -2.3], material: 'chrome', explode: [0.7, 0.25, -1.8] },
+      { shape: 'cylinder', args: [0.05, 0.05, 2.5, 12], position: [0.4, 0.2, -1.1], rotation: [Math.PI / 2, 0, 0], material: 'chrome', explode: [0.7, 0.25, -1.0] },
+      { shape: 'rounded', args: [0.32, 0.18, 0.5, 0.06], position: [0.4, 0.2, -2.4], material: 'chrome', explode: [0.7, 0.25, -1.8] },
+      { shape: 'rounded', args: [1.8, 0.2, 0.2, 0.06], position: [0, 0.42, -2.3], material: 'rubber', explode: [0, 0.1, -1.2] },
     ],
   },
   {

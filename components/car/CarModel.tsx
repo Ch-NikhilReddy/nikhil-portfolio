@@ -1,7 +1,9 @@
 import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { MutableRefObject } from 'react';
-import type { Mesh } from 'three';
+import { BoxGeometry, CylinderGeometry, TorusGeometry } from 'three';
+import type { BufferGeometry, Mesh } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { CAR_PARTS } from '@/lib/car-parts';
 import type { CarPartId, CarPiece, PieceMaterial } from '@/lib/car-parts';
 
@@ -9,30 +11,41 @@ type MaterialSpec = {
   color: string;
   metalness: number;
   roughness: number;
+  clearcoat?: number;
   emissive?: string;
   emissiveIntensity?: number;
   opacity?: number;
 };
 
 const MATERIALS: Record<PieceMaterial, MaterialSpec> = {
-  paint: { color: '#2b2f36', metalness: 0.6, roughness: 0.32 },
-  chrome: { color: '#c3c9d3', metalness: 1, roughness: 0.14 },
-  glass: { color: '#16222e', metalness: 0.1, roughness: 0.05, opacity: 0.6 },
-  rubber: { color: '#0a0a0b', metalness: 0, roughness: 0.92 },
-  dark: { color: '#1a1d23', metalness: 0.4, roughness: 0.5 },
+  paint: { color: '#b8c0cb', metalness: 0.85, roughness: 0.3, clearcoat: 1 },
+  chrome: { color: '#d7dde6', metalness: 1, roughness: 0.12 },
+  rim: { color: '#8a929e', metalness: 1, roughness: 0.28 },
+  glass: { color: '#0f1d2a', metalness: 0.2, roughness: 0.05, opacity: 0.8 },
+  rubber: { color: '#121214', metalness: 0, roughness: 0.85 },
+  dark: { color: '#2a2f38', metalness: 0.5, roughness: 0.4 },
   light: { color: '#fff4d6', metalness: 0, roughness: 0.2, emissive: '#fff1c2' },
+  tail: { color: '#4a0c10', metalness: 0.1, roughness: 0.25, emissive: '#ff2b2b', emissiveIntensity: 0.6 },
   screen: { color: '#0b2430', metalness: 0.2, roughness: 0.3, emissive: '#3fd0ff', emissiveIntensity: 0.5 },
 };
 
 const HIGHLIGHT_COLOR = '#f5a524';
 const HEADLIGHT_ON_INTENSITY = 1.6;
 const HEADLIGHT_OFF_INTENSITY = 0.05;
+const ROUNDED_BOX_SEGMENTS = 3;
 
-function PieceGeometry({ piece }: { piece: CarPiece }) {
-  const args = piece.args as [number, number, number, number];
-  if (piece.shape === 'cylinder') return <cylinderGeometry args={args} />;
-  if (piece.shape === 'torus') return <torusGeometry args={args} />;
-  return <boxGeometry args={args} />;
+function createGeometry(piece: CarPiece): BufferGeometry {
+  const [a = 0, b = 0, c = 0, d = 0] = piece.args;
+  switch (piece.shape) {
+    case 'rounded':
+      return new RoundedBoxGeometry(a, b, c, ROUNDED_BOX_SEGMENTS, d);
+    case 'cylinder':
+      return new CylinderGeometry(a, b, c, d);
+    case 'torus':
+      return new TorusGeometry(a, b, c, d);
+    default:
+      return new BoxGeometry(a, b, c);
+  }
 }
 
 type CarPieceMeshProps = {
@@ -57,6 +70,9 @@ function CarPieceMesh({
   onSelect,
 }: CarPieceMeshProps) {
   const meshRef = useRef<Mesh>(null);
+  const geometry = useMemo(() => createGeometry(piece), [piece]);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   useFrame(({ clock }) => {
     const mesh = meshRef.current;
@@ -82,6 +98,7 @@ function CarPieceMesh({
   return (
     <mesh
       ref={meshRef}
+      geometry={geometry}
       position={piece.position}
       rotation={piece.rotation}
       onPointerOver={(event) => {
@@ -94,11 +111,12 @@ function CarPieceMesh({
         onSelect(partId);
       }}
     >
-      <PieceGeometry piece={piece} />
-      <meshStandardMaterial
+      <meshPhysicalMaterial
         color={spec.color}
         metalness={spec.metalness}
         roughness={spec.roughness}
+        clearcoat={spec.clearcoat ?? 0}
+        clearcoatRoughness={0.08}
         emissive={emissive}
         emissiveIntensity={emissiveIntensity}
         transparent={spec.opacity !== undefined}
