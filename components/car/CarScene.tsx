@@ -2,12 +2,13 @@
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Sparkles } from '@react-three/drei';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRef, MutableRefObject } from 'react';
 import { PMREMGenerator } from 'three';
 import type { Group, Mesh, MeshBasicMaterial, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CarModel } from './CarModel';
+import { MustangModel } from './MustangModel';
 import type { CarPartId } from '@/lib/car-parts';
 import { INTRO_DURATION, getIntroPose, isDriftPhase } from '@/lib/intro-timeline';
 
@@ -149,13 +150,19 @@ function Scene({
       />
 
       <group ref={carRef}>
-        <CarModel
-          progressRef={progressRef}
-          activePartId={activePartId}
-          headlightsOn={headlightsOn}
-          onHover={onHover}
-          onSelect={onSelect}
-        />
+        <Suspense
+          fallback={
+            <CarModel
+              progressRef={progressRef}
+              activePartId={activePartId}
+              headlightsOn={headlightsOn}
+              onHover={onHover}
+              onSelect={onSelect}
+            />
+          }
+        >
+          <MustangModel progressRef={progressRef} activePartId={activePartId} onHover={onHover} onSelect={onSelect} />
+        </Suspense>
       </group>
 
       {Array.from({ length: PUFF_COUNT }, (_, index) => (
