@@ -4,11 +4,12 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { useEffect, useMemo } from 'react';
 import type { MutableRefObject } from 'react';
-import { Box3, Color, Mesh, Vector3 } from 'three';
+import { Box3, Color, Matrix4, Mesh, Vector3 } from 'three';
 import type { Group, Material, MeshStandardMaterial, Object3D } from 'three';
 import type { CarPartId } from '@/lib/car-parts';
 
 const MODEL_URL = '/models/mustang-1969.glb';
+useGLTF.preload(MODEL_URL);
 const CAR_LENGTH = 4.6;
 const BODY_PAINT_HEX = '#3d5a45';
 const BLANK_PANEL_BRIGHTNESS = 2.4;
@@ -124,9 +125,13 @@ function prepareModel(source: Group): PreparedModel {
       : cloneWithBodyPaint(mesh.material);
     const partId = classifyMesh(mesh);
     const meshCenter = new Box3().setFromObject(mesh).getCenter(new Vector3());
-    const direction = meshCenter.clone().sub(center);
-    if (direction.lengthSq() === 0) direction.set(0, 1, 0);
-    direction.normalize();
+    const offsetFromCenter = meshCenter.clone().sub(center);
+    const worldDirection =
+      partId === 'wheels' ? new Vector3(Math.sign(offsetFromCenter.x) || 1, 0, 0) : offsetFromCenter;
+    if (worldDirection.lengthSq() === 0) worldDirection.set(0, 1, 0);
+    worldDirection.normalize();
+    const worldToParent = new Matrix4().copy(mesh.parent?.matrixWorld ?? new Matrix4()).invert();
+    const direction = worldDirection.clone().transformDirection(worldToParent);
     mesh.userData.partId = partId;
     return {
       mesh,
